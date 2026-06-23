@@ -10,6 +10,7 @@ import {
 } from "motion-dom"
 import { useContext } from "react"
 import { MotionContext, MotionContextProps } from "../../context/MotionContext"
+import { LazyContext } from "../../context/LazyContext"
 import {
     PresenceContext,
     type PresenceContextProps,
@@ -42,14 +43,16 @@ function makeState<I, RS>(
     }: UseVisualStateConfig<RS>,
     props: MotionProps,
     context: MotionContextProps,
-    presenceContext: PresenceContextProps | null
+    presenceContext: PresenceContextProps | null,
+    featuresLoaded: boolean
 ) {
     const state: VisualState<I, RS> = {
         latestValues: makeLatestValues(
             props,
             context,
             presenceContext,
-            scrapeMotionValuesFromProps
+            scrapeMotionValuesFromProps,
+            featuresLoaded
         ),
         renderState: createRenderState(),
     }
@@ -61,7 +64,8 @@ function makeLatestValues(
     props: MotionProps,
     context: MotionContextProps,
     presenceContext: PresenceContextProps | null,
-    scrapeMotionValues: ScrapeMotionValuesFromProps
+    scrapeMotionValues: ScrapeMotionValuesFromProps,
+    featuresLoaded = true
 ) {
     const values: ResolvedValues = {}
 
@@ -87,7 +91,8 @@ function makeLatestValues(
     let isInitialAnimationBlocked = presenceContext
         ? presenceContext.initial === false
         : false
-    isInitialAnimationBlocked = isInitialAnimationBlocked || initial === false
+    isInitialAnimationBlocked =
+        isInitialAnimationBlocked || initial === false || !featuresLoaded
 
     const variantToSet = isInitialAnimationBlocked ? animate : initial
 
@@ -136,7 +141,15 @@ export const makeUseVisualState =
     (props: MotionProps, isStatic: boolean): VisualState<I, RS> => {
         const context = useContext(MotionContext)
         const presenceContext = useContext(PresenceContext)
-        const make = () => makeState(config, props, context, presenceContext)
+        const { featuresLoaded } = useContext(LazyContext)
+        const make = () =>
+            makeState(
+                config,
+                props,
+                context,
+                presenceContext,
+                featuresLoaded
+            )
 
         return isStatic ? make() : useConstant(make)
     }

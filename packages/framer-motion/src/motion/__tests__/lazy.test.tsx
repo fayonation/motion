@@ -1,4 +1,5 @@
 import { motionValue } from "motion-dom"
+import { act } from "react"
 import { LazyMotion, domAnimation, domMax, m, motion } from "../.."
 import { render } from "../../jest.setup"
 
@@ -168,5 +169,32 @@ describe("Lazy feature loading", () => {
         })
 
         return expect(promise).resolves.toBe(20)
+    })
+
+    test("Doesn't apply initial styles before async features load", async () => {
+        const opacity = motionValue(1)
+
+        const Component = () => (
+            <LazyMotion
+                features={() =>
+                    import("./lazy-async-endpoint").then(
+                        ({ domAnimation: features }: any) => features
+                    )
+                }
+            >
+                <m.div initial={{ opacity: 0 }} style={{ opacity }} />
+            </LazyMotion>
+        )
+
+        const { rerender } = render(<Component />)
+
+        expect(opacity.get()).toBe(1)
+
+        await act(async () => {
+            rerender(<Component />)
+            await new Promise((resolve) => setTimeout(resolve, 50))
+        })
+
+        expect(opacity.get()).toBe(1)
     })
 })

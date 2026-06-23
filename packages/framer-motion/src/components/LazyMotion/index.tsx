@@ -43,7 +43,7 @@ import { LazyProps } from "./types"
  * @public
  */
 export function LazyMotion({ children, features, strict = false }: LazyProps) {
-    const [, setIsLoaded] = useState(!isLazyBundle(features))
+    const [isLoaded, setIsLoaded] = useState(!isLazyBundle(features))
     const loadedRenderer = useRef<undefined | CreateVisualElement>(undefined)
 
     /**
@@ -67,7 +67,11 @@ export function LazyMotion({ children, features, strict = false }: LazyProps) {
 
     return (
         <LazyContext.Provider
-            value={{ renderer: loadedRenderer.current, strict }}
+            value={{
+                renderer: loadedRenderer.current,
+                strict,
+                featuresLoaded: isLoaded,
+            }}
         >
             {children}
         </LazyContext.Provider>

@@ -67,9 +67,9 @@ export function useVisualElement<
             parent,
             props,
             presenceContext,
-            blockInitialAnimation: presenceContext
-                ? presenceContext.initial === false
-                : false,
+            blockInitialAnimation:
+                (presenceContext ? presenceContext.initial === false : false) ||
+                lazyContext.featuresLoaded === false,
             reducedMotionConfig,
             skipAnimations,
             isSVG,

@@ -6,6 +6,10 @@ import { CreateVisualElement } from "../render/types"
 export interface LazyContextProps {
     renderer?: CreateVisualElement
     strict: boolean
+    featuresLoaded: boolean
 }
 
-export const LazyContext = createContext<LazyContextProps>({ strict: false })
+export const LazyContext = createContext<LazyContextProps>({
+    strict: false,
+    featuresLoaded: true,
+})

@@ -158,7 +158,7 @@ describe("complex value type", () => {
         )
     })
 
-    it('does not zero out divisors in calc() expressions', () => {
+    it("does not zero out divisors in calc() expressions", () => {
         // calc() with division: divisor must not become 0 (division by zero => NaN)
         expect(
             complex.getAnimatableNone("calc(var(--spacing) / 5)")
@@ -172,6 +172,22 @@ describe("complex value type", () => {
         expect(
             complex.getAnimatableNone("calc(20% + 200px * 2)")
         ).toBe("calc(0% + 0px * 0)")
+    })
+
+    it("preserves matrix and matrix3d transform functions", () => {
+        const matrix =
+            "matrix(1, 0, 0, 1, 0, 0)"
+        const matrix3d =
+            "matrix3d(1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1)"
+
+        expect(complex.parse(matrix)).toEqual([matrix])
+        expect(complex.parse(matrix3d)).toEqual([matrix3d])
+
+        const matrixTransformer = complex.createTransformer(matrix)
+        expect(matrixTransformer([matrix])).toBe(matrix)
+
+        const matrix3dTransformer = complex.createTransformer(matrix3d)
+        expect(matrix3dTransformer([matrix3d])).toBe(matrix3d)
     })
 })
 

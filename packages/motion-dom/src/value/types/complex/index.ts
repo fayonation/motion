@@ -21,6 +21,25 @@ const COLOR_TOKEN = "color"
 const VAR_TOKEN = "var"
 const VAR_FUNCTION_TOKEN = "var("
 const SPLIT_TOKEN = "${}"
+const TRANSFORM_FUNCTION_REGEX = /\b(?:matrix3d|matrix)\([^)]*\)/giu
+
+function isWholeTransformFunction(value: string) {
+    return /^\s*matrix(?:3d)?\([^)]*\)\s*$/iu.test(value)
+}
+
+function protectTransformFunctions(value: string) {
+    const functions: string[] = []
+
+    const protectedValue = value.replace(
+        TRANSFORM_FUNCTION_REGEX,
+        (match) => {
+            functions.push(match)
+            return SPLIT_TOKEN
+        }
+    )
+
+    return { protectedValue, functions }
+}
 
 export type ComplexValues = Array<
     CSSVariableToken | AnyResolvedKeyframe | Color
@@ -48,6 +67,18 @@ export function analyseComplexValue(
 ): ComplexValueInfo {
     const originalValue = value.toString()
 
+    if (isWholeTransformFunction(originalValue)) {
+        return {
+            values: [originalValue.trim()],
+            split: ["", ""],
+            indexes: { color: [], number: [], var: [0] },
+            types: [VAR_TOKEN],
+        }
+    }
+
+    const { protectedValue, functions: transformFunctions } =
+        protectTransformFunctions(originalValue)
+
     const values: ComplexValues = []
     const indexes: ValueIndexes = {
         color: [],
@@ -57,7 +88,8 @@ export function analyseComplexValue(
     const types: Array<keyof ValueIndexes> = []
 
     let i = 0
-    const tokenised = originalValue.replace(complexRegex, (parsedValue) => {
+    let transformFunctionIndex = 0
+    const tokenised = protectedValue.replace(complexRegex, (parsedValue) => {
         if (color.test(parsedValue)) {
             indexes.color.push(i)
             types.push(COLOR_TOKEN)
@@ -75,6 +107,37 @@ export function analyseComplexValue(
         return SPLIT_TOKEN
     })
     const split = tokenised.split(SPLIT_TOKEN)
+
+    if (transformFunctions.length) {
+        const mergedSplit: string[] = []
+        const mergedValues: ComplexValues = [...values]
+        const mergedIndexes: ValueIndexes = {
+            color: [...indexes.color],
+            number: [...indexes.number],
+            var: [...indexes.var],
+        }
+        const mergedTypes: Array<keyof ValueIndexes> = [...types]
+        let valueIndex = values.length
+
+        for (const part of split) {
+            mergedSplit.push(part)
+
+            if (transformFunctionIndex < transformFunctions.length) {
+                mergedIndexes.var.push(valueIndex)
+                mergedTypes.push(VAR_TOKEN)
+                mergedValues.push(transformFunctions[transformFunctionIndex])
+                transformFunctionIndex++
+                valueIndex++
+            }
+        }
+
+        return {
+            values: mergedValues,
+            split: mergedSplit,
+            indexes: mergedIndexes,
+            types: mergedTypes,
+        }
+    }
 
     return { values, split, indexes, types }
 }

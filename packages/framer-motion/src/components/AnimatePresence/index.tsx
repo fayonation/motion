@@ -1,7 +1,7 @@
 "use client"
 
 import * as React from "react"
-import { useContext, useMemo, useRef, useState } from "react"
+import { useContext, useEffect, useMemo, useRef, useState } from "react"
 import { LayoutGroupContext } from "../../context/LayoutGroupContext"
 import { useConstant } from "../../utils/use-constant"
 import { useIsomorphicLayoutEffect } from "../../utils/use-isomorphic-effect"
@@ -98,6 +98,14 @@ export const AnimatePresence = ({
      */
     const [diffedChildren, setDiffedChildren] = useState(presentChildren)
     const [renderedChildren, setRenderedChildren] = useState(presentChildren)
+    const pendingOnExitComplete = useRef(false)
+
+    useEffect(() => {
+        if (!pendingOnExitComplete.current) return
+
+        pendingOnExitComplete.current = false
+        onExitComplete?.()
+    })
 
     useIsomorphicLayoutEffect(() => {
         isInitialRender.current = false
@@ -208,7 +216,9 @@ export const AnimatePresence = ({
 
                         propagate && safeToRemove?.()
 
-                        onExitComplete && onExitComplete()
+                        if (onExitComplete) {
+                            pendingOnExitComplete.current = true
+                        }
                     }
                 }
 

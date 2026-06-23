@@ -1,7 +1,7 @@
 import { waitFor } from "@testing-library/dom"
 import { motionValue, Variants } from "motion-dom"
 import * as React from "react"
-import { act, createRef } from "react"
+import { act, createRef, useEffect } from "react"
 import {
     AnimatePresence,
     frame,
@@ -1855,5 +1855,49 @@ describe("AnimatePresence with custom components", () => {
         })
 
         expect(container.childElementCount).toBe(0)
+    })
+
+    test("onExitComplete fires after exiting children are removed from the DOM (#2538)", async () => {
+        const events: string[] = []
+
+        const Child = () => {
+            useEffect(() => {
+                return () => {
+                    events.push("cleanup")
+                }
+            }, [])
+
+            return (
+                <motion.div
+                    data-testid="child"
+                    exit={{ opacity: 0 }}
+                    transition={{ type: false }}
+                />
+            )
+        }
+
+        await new Promise<void>((resolve) => {
+            const Component = ({ isVisible }: { isVisible: boolean }) => (
+                <AnimatePresence
+                    onExitComplete={() => {
+                        events.push("onExitComplete")
+                        resolve()
+                    }}
+                >
+                    {isVisible ? <Child key="child" /> : null}
+                </AnimatePresence>
+            )
+
+            const { rerender } = render(<Component isVisible />)
+
+            act(() => {
+                rerender(<Component isVisible={false} />)
+            })
+        })
+
+        expect(events.indexOf("cleanup")).toBeGreaterThanOrEqual(0)
+        expect(events.indexOf("onExitComplete")).toBeGreaterThan(
+            events.indexOf("cleanup")
+        )
     })
 })

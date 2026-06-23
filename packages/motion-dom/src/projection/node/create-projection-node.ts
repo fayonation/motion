@@ -1852,15 +1852,17 @@ export function createProjectionNode<I>({
             }
 
             const stack = this.sharedNodes.get(layoutId)!
+            const prevLead = stack.lead
             stack.add(node)
 
             const config = node.options.initialPromotionConfig
+            const preserveFollowOpacity =
+                config?.shouldPreserveFollowOpacity?.(node) ??
+                Boolean(prevLead && prevLead !== node)
+
             node.promote({
                 transition: config ? config.transition : undefined,
-                preserveFollowOpacity:
-                    config && config.shouldPreserveFollowOpacity
-                        ? config.shouldPreserveFollowOpacity(node)
-                        : undefined,
+                preserveFollowOpacity,
             })
         }
 

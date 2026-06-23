@@ -1079,6 +1079,34 @@ describe("JSAnimation", () => {
         expect(output).toEqual([0, 20, 50, 50, 50, 50, 50, 50])
     })
 
+    test("Correctly resumes repeating animation without jumping", async () => {
+        const driver = syncDriver(20)
+        const output: number[] = []
+
+        await new Promise<void>((resolve) => {
+            const animation = animateValue({
+                keyframes: [0, 100],
+                duration: 100,
+                repeat: Infinity,
+                ease: "linear",
+                onUpdate: (v) => {
+                    output.push(Math.round(v))
+                    if (output.length === 3) {
+                        animation.pause()
+                    } else if (output.length === 4) {
+                        animation.play()
+                    } else if (output.length === 8) {
+                        animation.stop()
+                    }
+                },
+                onStop: () => resolve(),
+                driver,
+            })
+        })
+
+        expect(output).toEqual([0, 20, 40, 40, 60, 80, 100, 20])
+    })
+
     test(".play() restarts the animation if already finished", async () => {
         const driver = syncDriver(20)
         const output: number[] = []

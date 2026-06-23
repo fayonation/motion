@@ -449,11 +449,11 @@ export class JSAnimation<T extends number | string>
 
         const now = this.driver.now()
 
-        if (this.state === "finished") {
+        if (this.holdTime !== null) {
+            this.startTime = now - this.holdTime / this.playbackSpeed
+        } else if (this.state === "finished") {
             this.updateFinished()
             this.startTime = now
-        } else if (this.holdTime !== null) {
-            this.startTime = now - this.holdTime
         } else if (!this.startTime) {
             this.startTime = startTime ?? now
         }
